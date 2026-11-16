@@ -66,6 +66,7 @@ def test_initial_fields_use_config(columns, rows):
     assert game._current_player == 1
     assert not game._game_over
     assert game.score() == (0, 0)
+    assert game.get_winner() is None
     assert game.available_moves() == list(range(columns))
     for owner, field in enumerate(game.fields, start=1):
         assert field.owner == owner
@@ -73,6 +74,30 @@ def test_initial_fields_use_config(columns, rows):
         assert field.size == columns
         assert len(field.field) == columns
         assert all(col.size == rows and col.cells == () for col in field.field)
+
+
+@pytest.mark.parametrize(
+    "moves, expected_score",
+    [
+        (((6, 0),), (6, 0)),
+        (((1, 0), (6, 1)), (1, 6)),
+        (((3, 0), (3, 1)), (3, 3)),
+        (((3, 0), (3, 0)), (0, 3)),
+    ],
+    ids=["first_player_leads", "second_player_leads", "equal_nonzero_scores", "after_destruction"],
+)
+def test_winner_is_none_while_game_is_in_progress(moves, expected_score):
+    game = Game(Config(field_columns=2, field_rows=2))
+    for dice_result, column in moves:
+        game.make_move(dice_result, column)
+
+    assert not game._game_over
+    assert game.score() == expected_score
+    before = _snapshot(game)
+
+    assert game.get_winner() is None
+
+    assert _snapshot(game) == before
 
 
 @pytest.mark.parametrize(
@@ -91,6 +116,7 @@ def test_game_ends_when_a_field_is_full(moves, expected_score, expected_winner):
 
     for dice_result, column in moves:
         assert not game._game_over
+        assert game.get_winner() is None
         game.make_move(dice_result, column)
 
     assert game._game_over
@@ -113,6 +139,7 @@ def test_restart_preserves_custom_config_and_resets_state(dice_sides):
     game.make_move(1, 1)
     game.make_move(2, 1)
     assert game._game_over
+    assert game.get_winner() == GameWinners.FirstPlayer
     previous_fields = tuple(game.fields)
 
     game.restart()
@@ -120,6 +147,7 @@ def test_restart_preserves_custom_config_and_resets_state(dice_sides):
     assert not game._game_over
     assert game._current_player == 1
     assert game.score() == (0, 0)
+    assert game.get_winner() is None
     assert game.available_moves() == [0, 1]
     for previous, field in zip(previous_fields, game.fields):
         assert field is not previous
@@ -132,6 +160,7 @@ def test_restart_preserves_custom_config_and_resets_state(dice_sides):
     game.make_move(dice_sides, 1)
     assert game._current_player == 2
     assert game.fields[0].field[1].cells == (dice_sides,)
+    assert game.get_winner() is None
 
 
 @pytest.mark.parametrize("column", [-1, -4, 3, 4])

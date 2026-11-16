@@ -33,6 +33,10 @@ class Game:
         self._game_over = True
 
     def get_winner(self) -> GameWinners | None:
+        """Возвращает итог партии или None, пока она не завершена."""
+        if not self._game_over:
+            return None
+
         score = self.score()
 
         if score[0] > score[1]:
