@@ -1,0 +1,158 @@
+from typing import Self
+
+from ..config.config import Config
+from ..column.column import Column
+from textwrap import dedent
+
+
+class PlayerField:
+    def __init__(self, player_number: int, *, config: Config,
+                 columns: tuple[Column, ...] | None = None):
+        self.owner = player_number
+        self._config = config
+
+        if columns is None:
+            self.size = config.field_columns
+
+            self._field: tuple[Column, ...] = tuple([Column(size=config.field_rows) for _ in range(self.size)])
+        else:
+            self.size = len(columns)
+
+            self._field = columns
+
+    @property
+    def field(self) -> tuple[Column, ...]:
+        return self._field
+
+    @classmethod
+    def from_user_input(cls, player_number: int, field: str):
+        handled_field = dedent(field).strip().split('\n')
+
+        rows_count = len(handled_field)
+        columns_count = len(handled_field[0])
+
+        columns = [Column(size=rows_count) for i in range(columns_count)]
+
+        for col in range(columns_count):
+            for row in range(rows_count):
+                current_char = handled_field[row][col]
+                if current_char == '*':
+                    continue
+
+                columns[col] = columns[col].add(int(current_char))
+
+        return cls(player_number, columns=tuple(columns),
+                   config=Config(field_rows=rows_count, field_columns=columns_count))
+
+    def make_move(self, dice_result: int, x: int) -> 'PlayerField':
+        new_columns = list(self._field)
+        new_columns[x] = self._field[x].add(dice_result)
+        return PlayerField(self.owner, columns=tuple(new_columns), config=self._config)
+
+    def can_make_move(self, x: int):
+        return self._field[x].can_add()
+
+    def remove_same(self, dice_result: int, column: int) -> 'PlayerField':
+        new_columns = list(self._field)
+        new_columns[column] = self._field[column].remove_same(dice_result)
+        return PlayerField(self.owner, columns=tuple(new_columns), config=self._config)
+
+    def can_make_moves(self):
+        for s in range(self.size):
+            if self.can_make_move(s):
+                return True
+
+        return False
+
+    def score(self):
+        sm = 0
+        for s in range(self.size):
+            sm += self._field[s].score()
+
+        return sm
+
+    def available_moves(self) -> list[int]:
+        available_moves: list[int] = []
+        for column_index in range(self.size):
+            if not self._field[column_index].can_add():
+                continue
+
+            available_moves.append(column_index)
+        return available_moves
+
+    def __str__(self):
+        return '.'.join(map(str, self._field))
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, PlayerField):
+            return False
+
+        if self.owner != other.owner:
+            return False
+
+        if self.size != other.size:
+            return False
+
+        for column_index in range(self.size):
+            if self._field[column_index] != other._field[column_index]:
+                return False
+
+        if self.score() != other.score():
+            return False
+
+        return True
+
+    def __repr__(self):
+        return f'<PlayerField owner={self.owner}, size={self.size}, field={self._field}>'
+
+    def print(self) -> None:
+        if not self._field:
+            return
+        rows = self._field[0].size  # количество строк
+        for r in range(rows):
+            line_chars = []
+            for col in self._field:
+                if r < len(col.cells):
+                    line_chars.append(str(col.cells[r]))
+                else:
+                    line_chars.append('*')
+            print(''.join(line_chars))
+
+    def find_diff(self, other: Self) -> str | None:
+        str1 = str(self)
+        str2 = str(other)
+
+        max_len = max(len(str1), len(str2))
+
+        for i in range(max_len):
+            char1 = str1[i] if i < len(str1) else None
+            char2 = str2[i] if i < len(str2) else None
+            if char1 != char2:
+                if char1 != '*':
+                    return char1
+                else:
+                    return char2
+
+        return None
+
+    def count(self, dice_roll: int) -> int:
+        amount = 0
+
+        for column in self._field:
+            amount += column.count(dice_roll)
+
+        return amount
+
+    def to_matrix(self) -> list[list[int]]:
+        matrix: list[list[int]] = []
+        for row in range(self._field[0].size):
+            matrix.append([])
+            for column_index in range(self.size):
+                column = self._field[column_index]
+                try:
+                    column_value = column.cells[row]
+                    matrix[row].append(column_value if column_value else 0)
+                except IndexError:
+                    matrix[row].append(0)
+
+        return matrix
