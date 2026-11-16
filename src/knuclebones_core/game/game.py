@@ -53,12 +53,13 @@ class Game:
         if self._game_over:
             raise Exception(GameErrors.GameEnded.value)
 
-        if self._current_player == 1:
-            self.fields[0] = self.fields[0].make_move(dice_result, x)
-            self.fields[1] = self.fields[1].remove_same(dice_result, x)
-        else:
-            self.fields[1] = self.fields[1].make_move(dice_result, x)
-            self.fields[0] = self.fields[0].remove_same(dice_result, x)
+        player_index = self._current_player - 1
+        opponent_index = 1 - player_index
+        updated_player = self.fields[player_index].make_move(dice_result, x)
+        updated_opponent = self.fields[opponent_index].remove_same(dice_result, x)
+
+        self.fields[player_index] = updated_player
+        self.fields[opponent_index] = updated_opponent
 
         if self._is_game_ended():
             self._end_game()

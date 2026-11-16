@@ -5,9 +5,10 @@ from dataclasses import dataclass
 class Config:
     field_columns: int
     field_rows: int
+    dice_sides: int = 6
 
     def __post_init__(self) -> None:
-        for field_name in ('field_columns', 'field_rows'):
+        for field_name in ('field_columns', 'field_rows', 'dice_sides'):
             value = getattr(self, field_name)
             if isinstance(value, bool) or not isinstance(value, int):
                 raise TypeError(f'{field_name} must be an integer')

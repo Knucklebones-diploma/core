@@ -10,21 +10,26 @@ class TestConfig:
 
         assert config.field_columns == columns
         assert config.field_rows == rows
+        assert config.dice_sides == 6
 
-    @pytest.mark.parametrize("field_name", ["field_columns", "field_rows"])
+    @pytest.mark.parametrize("dice_sides", [1, 2, 6, 20])
+    def test_accepts_custom_dice_sides(self, dice_sides):
+        config = Config(field_columns=3, field_rows=3, dice_sides=dice_sides)
+
+        assert config.dice_sides == dice_sides
+
+    @pytest.mark.parametrize("field_name", ["field_columns", "field_rows", "dice_sides"])
     @pytest.mark.parametrize("value", [0, -1, -10])
-    def test_rejects_non_positive_dimensions(self, field_name, value):
-        dimensions = {"field_columns": 3, "field_rows": 3}
-        dimensions[field_name] = value
+    def test_rejects_non_positive_settings(self, field_name, value):
+        settings = {"field_columns": 3, "field_rows": 3, field_name: value}
 
         with pytest.raises(ValueError, match=rf"^{field_name} must be greater than zero$"):
-            Config(**dimensions)
+            Config(**settings)
 
-    @pytest.mark.parametrize("field_name", ["field_columns", "field_rows"])
+    @pytest.mark.parametrize("field_name", ["field_columns", "field_rows", "dice_sides"])
     @pytest.mark.parametrize("value", [True, False, 1.5, 3.0, "3", None])
-    def test_rejects_non_integer_dimensions(self, field_name, value):
-        dimensions = {"field_columns": 3, "field_rows": 3}
-        dimensions[field_name] = value
+    def test_rejects_non_integer_settings(self, field_name, value):
+        settings = {"field_columns": 3, "field_rows": 3, field_name: value}
 
         with pytest.raises(TypeError, match=rf"^{field_name} must be an integer$"):
-            Config(**dimensions)
+            Config(**settings)

@@ -50,15 +50,32 @@ class PlayerField:
         return cls(player_number, columns=tuple(columns),
                    config=Config(field_rows=rows_count, field_columns=columns_count))
 
+    def _validate_column_index(self, column: int) -> None:
+        if isinstance(column, bool) or not isinstance(column, int):
+            raise TypeError('column index must be an integer')
+        if not 0 <= column < self.size:
+            raise ValueError(f'column index must be between 0 and {self.size - 1}')
+
+    def _validate_dice_result(self, dice_result: int) -> None:
+        if isinstance(dice_result, bool) or not isinstance(dice_result, int):
+            raise TypeError('dice result must be an integer')
+        if not 1 <= dice_result <= self._config.dice_sides:
+            raise ValueError(f'dice result must be between 1 and {self._config.dice_sides}')
+
     def make_move(self, dice_result: int, x: int) -> 'PlayerField':
+        self._validate_column_index(x)
+        self._validate_dice_result(dice_result)
         new_columns = list(self._field)
         new_columns[x] = self._field[x].add(dice_result)
         return PlayerField(self.owner, columns=tuple(new_columns), config=self._config)
 
-    def can_make_move(self, x: int):
+    def can_make_move(self, x: int) -> bool:
+        self._validate_column_index(x)
         return self._field[x].can_add()
 
     def remove_same(self, dice_result: int, column: int) -> 'PlayerField':
+        self._validate_column_index(column)
+        self._validate_dice_result(dice_result)
         new_columns = list(self._field)
         new_columns[column] = self._field[column].remove_same(dice_result)
         return PlayerField(self.owner, columns=tuple(new_columns), config=self._config)
