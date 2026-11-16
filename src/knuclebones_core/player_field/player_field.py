@@ -31,24 +31,52 @@ class PlayerField:
         return self._field
 
     @classmethod
-    def from_user_input(cls, player_number: int, field: str):
-        handled_field = dedent(field).strip().split('\n')
+    def from_user_input(cls, player_number: int, field: str, *, config: Config | None = None) -> Self:
+        """Разбирает поле из ASCII-цифр и '*', по одному символу на клетку."""
+        if not isinstance(field, str):
+            raise TypeError('field must be a string')
+        if config is not None and not isinstance(config, Config):
+            raise TypeError('config must be a Config instance or None')
+
+        normalized_field = field.replace('\r\n', '\n').replace('\r', '\n')
+        normalized_field = dedent(normalized_field).strip('\n')
+        if not normalized_field.strip():
+            raise ValueError('field must not be empty')
+
+        handled_field = normalized_field.split('\n')
+        if any(not row.strip() for row in handled_field):
+            raise ValueError('field must not contain empty rows')
 
         rows_count = len(handled_field)
         columns_count = len(handled_field[0])
+        if any(len(row) != columns_count for row in handled_field):
+            raise ValueError('all field rows must have the same length')
 
-        columns = [Column(size=rows_count) for i in range(columns_count)]
+        if config is None:
+            config = Config(field_rows=rows_count, field_columns=columns_count)
+        if columns_count != config.field_columns:
+            raise ValueError('field width must match config.field_columns')
+        if rows_count != config.field_rows:
+            raise ValueError('field height must match config.field_rows')
 
-        for col in range(columns_count):
-            for row in range(rows_count):
-                current_char = handled_field[row][col]
+        parsed_columns: list[list[int]] = [[] for _ in range(columns_count)]
+        for row_index, row in enumerate(handled_field):
+            for column_index, current_char in enumerate(row):
                 if current_char == '*':
                     continue
+                if current_char not in '0123456789':
+                    raise ValueError(
+                        f'invalid field character {current_char!r} '
+                        f'at row {row_index + 1}, column {column_index + 1}'
+                    )
 
-                columns[col] = columns[col].add(int(current_char))
+                value = int(current_char)
+                if not 1 <= value <= config.dice_sides:
+                    raise ValueError(f'dice result must be between 1 and {config.dice_sides}')
+                parsed_columns[column_index].append(value)
 
-        return cls(player_number, columns=tuple(columns),
-                   config=Config(field_rows=rows_count, field_columns=columns_count))
+        columns = tuple(Column(cells=tuple(cells), size=rows_count) for cells in parsed_columns)
+        return cls(player_number, columns=columns, config=config)
 
     def _validate_column_index(self, column: int) -> None:
         if isinstance(column, bool) or not isinstance(column, int):
