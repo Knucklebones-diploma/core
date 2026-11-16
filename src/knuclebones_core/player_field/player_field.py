@@ -1,3 +1,4 @@
+from collections import Counter
 from typing import Self
 
 from ..config.config import Config
@@ -170,21 +171,30 @@ class PlayerField:
             print(''.join(line_chars))
 
     def find_diff(self, other: Self) -> str | None:
-        str1 = str(self)
-        str2 = str(other)
+        """Возвращает изменённый номинал как строку либо None.
 
-        max_len = max(len(str1), len(str2))
+        Порядок костей внутри колонки не учитывается. Несовместимые размеры
+        или изменения нескольких номиналов вызывают ValueError.
+        """
+        if not isinstance(other, PlayerField):
+            raise TypeError('other must be a PlayerField')
+        if self.size != other.size or any(
+            column.size != other_column.size
+            for column, other_column in zip(self._field, other._field)
+        ):
+            raise ValueError('fields must have the same dimensions')
 
-        for i in range(max_len):
-            char1 = str1[i] if i < len(str1) else None
-            char2 = str2[i] if i < len(str2) else None
-            if char1 != char2:
-                if char1 != '*':
-                    return char1
-                else:
-                    return char2
+        changed_values: set[int] = set()
+        for column, other_column in zip(self._field, other._field):
+            counts = Counter(column.cells)
+            other_counts = Counter(other_column.cells)
+            for value in counts.keys() | other_counts.keys():
+                if counts[value] != other_counts[value]:
+                    changed_values.add(value)
+            if len(changed_values) > 1:
+                raise ValueError('fields differ in multiple dice values')
 
-        return None
+        return str(next(iter(changed_values))) if changed_values else None
 
     def count(self, dice_roll: int) -> int:
         amount = 0
