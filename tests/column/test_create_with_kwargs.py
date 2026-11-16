@@ -42,6 +42,18 @@ class TestCreateByKwargs:
         # size должен сохраняться одинаково при обоих способах создания
         assert col_from_cells.size == col_from_add.size == size
 
+    @pytest.mark.parametrize("cells", [None, (), (1,)])
+    @pytest.mark.parametrize("size", [0, -1, -10])
+    def test_rejects_non_positive_size(self, size, cells):
+        with pytest.raises(ValueError, match="^size must be greater than zero$"):
+            Column(cells=cells, size=size)
+
+    @pytest.mark.parametrize("cells", [None, (), (1,)])
+    @pytest.mark.parametrize("size", [True, False, 1.5, 3.0, "3", None])
+    def test_rejects_non_integer_size(self, size, cells):
+        with pytest.raises(TypeError, match="^size must be an integer$"):
+            Column(cells=cells, size=size)
+
     def test_size_smaller_than_passed_cells(self):
         """Колонка не должна включать в себя больше клеток чем ее size"""
         cells = (1, 2, 3)

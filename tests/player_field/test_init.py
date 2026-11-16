@@ -21,7 +21,7 @@ class TestPlayerFieldInit:
             assert isinstance(col, Column)
             assert col == Column(size=config.field_rows)
 
-    @pytest.mark.parametrize("columns, rows", [(4, 2), (1, 4), (2, 5)])
+    @pytest.mark.parametrize("columns, rows", [(1, 1), (4, 2), (1, 4), (2, 5)])
     def test_init_with_owner_and_custom_config(self, columns, rows):
         """Число колонок и их высота независимо берутся из конфигурации."""
         config = Config(field_columns=columns, field_rows=rows)
@@ -58,13 +58,30 @@ class TestPlayerFieldInit:
         assert pf.field[0].cells == (1,)
         assert pf.field[2].cells == (2,)
 
-    def test_init_with_empty_columns(self):
-        """Инициализация с пустым кортежем columns."""
-        config = Config(field_columns=0, field_rows=3)
-        pf = PlayerField(5, config=config, columns=())
-        assert pf.owner == 5
-        assert pf.size == 0
-        assert pf._field == ()
+    def test_init_rejects_empty_columns(self):
+        """Пустые колонки не соответствуют положительной ширине поля."""
+        config = Config(field_columns=3, field_rows=3)
+
+        with pytest.raises(ValueError, match=r"config\.field_columns"):
+            PlayerField(5, config=config, columns=())
+
+    @pytest.mark.parametrize("column_count", [1, 2, 4])
+    def test_init_rejects_columns_count_mismatch(self, column_count):
+        config = Config(field_columns=3, field_rows=2)
+        columns = tuple(Column(size=2) for _ in range(column_count))
+
+        with pytest.raises(ValueError, match=r"config\.field_columns"):
+            PlayerField(1, config=config, columns=columns)
+
+    @pytest.mark.parametrize("column_index", [0, 1])
+    @pytest.mark.parametrize("rows", [2, 4])
+    def test_init_rejects_column_height_mismatch(self, column_index, rows):
+        config = Config(field_columns=2, field_rows=3)
+        columns = [Column(size=3), Column(size=3)]
+        columns[column_index] = Column(size=rows)
+
+        with pytest.raises(ValueError, match=r"config\.field_rows"):
+            PlayerField(1, config=config, columns=tuple(columns))
 
     def test_init_with_columns_none_explicit(self):
         """При columns=None пустые колонки создаются по конфигурации."""

@@ -16,6 +16,12 @@ class PlayerField:
 
             self._field: tuple[Column, ...] = tuple([Column(size=config.field_rows) for _ in range(self.size)])
         else:
+            if len(columns) != config.field_columns:
+                raise ValueError('columns count must match config.field_columns')
+            for index, column in enumerate(columns):
+                if column.size != config.field_rows:
+                    raise ValueError(f'column {index} size must match config.field_rows')
+
             self.size = len(columns)
 
             self._field = columns

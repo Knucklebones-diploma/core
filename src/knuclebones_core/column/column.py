@@ -4,6 +4,8 @@ from typing import Union
 
 
 class ColumnErrorCodes:
+    SIZE_MUST_BE_INTEGER = 'size must be an integer'
+    SIZE_MUST_BE_POSITIVE = 'size must be greater than zero'
     CELLS_MUST_BE_LESS_OR_EQUAL_TO_SIZE = 'cells must be less or equal to size'
     COLUMN_IS_FULL = 'column is full'
 
@@ -12,6 +14,11 @@ class Column:
     _cells: tuple[int, ...]
 
     def __init__(self, *, cells: Union[tuple[int, ...], None] = None, size: int):
+        if isinstance(size, bool) or not isinstance(size, int):
+            raise TypeError(ColumnErrorCodes.SIZE_MUST_BE_INTEGER)
+        if size <= 0:
+            raise ValueError(ColumnErrorCodes.SIZE_MUST_BE_POSITIVE)
+
         if cells is not None:
             if size < len(cells):
                 raise ValueError(ColumnErrorCodes.CELLS_MUST_BE_LESS_OR_EQUAL_TO_SIZE)
