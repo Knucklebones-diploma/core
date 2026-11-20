@@ -28,6 +28,10 @@ class PlayerField:
             self._field = columns
 
     @property
+    def config(self) -> Config:
+        return self._config
+
+    @property
     def field(self) -> tuple[Column, ...]:
         return self._field
 

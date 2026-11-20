@@ -13,13 +13,15 @@ class TestCreateByKwargs:
             ((10, 20), (10, 20), 5),  # size указан явно
             ((), (), 2),  # пустой кортеж cells
             (None, (), 2),  # cells=None – должно дать пустой кортеж
-            ((1, 2, 3), (1, 2, 3), 3)  # длина cells равна size
+            ((1, 2, 3), (1, 2, 3), 3),  # длина cells равна size
+            ([1, 2], (1, 2), 3),
         ],
         ids=[
             "custom_size",
             "empty_cells",
             "cells_is_none",
-            "cells_count_equal_to_size"
+            "cells_count_equal_to_size",
+            "list_cells"
         ]
     )
     def test_column_created_via_cells_equals_via_add(self, cells_arg, expected_cells, size):

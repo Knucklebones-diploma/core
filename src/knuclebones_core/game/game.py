@@ -24,6 +24,10 @@ class Game:
         self._config = config
         self._initialize()
 
+    @property
+    def config(self) -> Config:
+        return self._config
+
     def _initialize(self) -> None:
         self.fields: list[PlayerField] = [PlayerField(1, config=self._config), PlayerField(2, config=self._config)]
         self._current_player: int = 1
