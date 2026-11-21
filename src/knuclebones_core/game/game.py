@@ -89,31 +89,3 @@ class Game:
         print('-----')
         self.fields[1].print()
         print()
-
-
-if __name__ == '__main__':
-    config = Config(
-        field_columns=3,
-        field_rows=3
-    )
-
-    game = Game(config)
-    game.make_move(1, 0)
-    game.print()
-    game.make_move(2, 0)
-    game.print()
-
-    game.make_move(2, 0)
-    game.print()
-
-    game.make_move(2, 1)
-    game.print()
-
-    game.make_move(1, 1)
-    game.print()
-
-    game.make_move(2, 1)
-    game.print()
-
-    game.make_move(2, 1)
-    game.print()

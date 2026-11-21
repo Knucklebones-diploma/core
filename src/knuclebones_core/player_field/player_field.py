@@ -145,6 +145,9 @@ class PlayerField:
 
         if self.owner != other.owner:
             return False
+        
+        if self.config != other.config:
+            return False
 
         if self.size != other.size:
             return False
