@@ -13,7 +13,6 @@ def _snapshot(game):
         tuple(
             (
                 id(field),
-                field.owner,
                 field._config,
                 field.size,
                 tuple((column.size, column.cells) for column in field.field),
@@ -68,8 +67,7 @@ def test_initial_fields_use_config(columns, rows):
     assert game.score() == (0, 0)
     assert game.get_winner() is None
     assert game.available_moves() == list(range(columns))
-    for owner, field in enumerate(game.fields, start=1):
-        assert field.owner == owner
+    for _, field in enumerate(game.fields, start=1):
         assert field._config is config
         assert field.size == columns
         assert len(field.field) == columns
@@ -151,7 +149,6 @@ def test_restart_preserves_custom_config_and_resets_state(dice_sides):
     assert game.available_moves() == [0, 1]
     for previous, field in zip(previous_fields, game.fields):
         assert field is not previous
-        assert field.owner == previous.owner
         assert field._config is config
         assert field.size == config.field_columns
         assert len(field.field) == config.field_columns

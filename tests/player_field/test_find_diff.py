@@ -8,14 +8,13 @@ from knuclebones_core.player_field.player_field import PlayerField
 
 def _make_field(columns, *, rows=3, dice_sides=6):
     config = Config(field_columns=len(columns), field_rows=rows, dice_sides=dice_sides)
-    return PlayerField(1, config=config, columns=tuple(
+    return PlayerField(config=config, columns=tuple(
         Column(cells=cells, size=rows) for cells in columns
     ))
 
 
-def _snapshot(field):
+def _snapshot(field: PlayerField):
     return (
-        field.owner,
         field._config,
         field.size,
         tuple((id(column), column.size, column.cells) for column in field.field),

@@ -7,9 +7,8 @@ from textwrap import dedent
 
 
 class PlayerField:
-    def __init__(self, player_number: int, *, config: Config,
+    def __init__(self, *, config: Config,
                  columns: tuple[Column, ...] | None = None):
-        self.owner = player_number
         self._config = config
 
         if columns is None:
@@ -36,7 +35,7 @@ class PlayerField:
         return self._field
 
     @classmethod
-    def from_user_input(cls, player_number: int, field: str, *, config: Config | None = None) -> Self:
+    def from_user_input(cls, field: str, *, config: Config | None = None) -> Self:
         """Разбирает поле из ASCII-цифр и '*', по одному символу на клетку."""
         if not isinstance(field, str):
             raise TypeError('field must be a string')
@@ -81,7 +80,7 @@ class PlayerField:
                 parsed_columns[column_index].append(value)
 
         columns = tuple(Column(cells=tuple(cells), size=rows_count) for cells in parsed_columns)
-        return cls(player_number, columns=columns, config=config)
+        return cls(columns=columns, config=config)
 
     def _validate_column_index(self, column: int) -> None:
         if isinstance(column, bool) or not isinstance(column, int):
@@ -100,7 +99,7 @@ class PlayerField:
         self._validate_dice_result(dice_result)
         new_columns = list(self._field)
         new_columns[x] = self._field[x].add(dice_result)
-        return PlayerField(self.owner, columns=tuple(new_columns), config=self._config)
+        return PlayerField(columns=tuple(new_columns), config=self._config)
 
     def can_make_move(self, x: int) -> bool:
         self._validate_column_index(x)
@@ -111,7 +110,7 @@ class PlayerField:
         self._validate_dice_result(dice_result)
         new_columns = list(self._field)
         new_columns[column] = self._field[column].remove_same(dice_result)
-        return PlayerField(self.owner, columns=tuple(new_columns), config=self._config)
+        return PlayerField(columns=tuple(new_columns), config=self._config)
 
     def can_make_moves(self):
         for s in range(self.size):
@@ -143,9 +142,6 @@ class PlayerField:
         if not isinstance(other, PlayerField):
             return False
 
-        if self.owner != other.owner:
-            return False
-        
         if self.config != other.config:
             return False
 
@@ -162,7 +158,7 @@ class PlayerField:
         return True
 
     def __repr__(self):
-        return f'<PlayerField owner={self.owner}, size={self.size}, field={self._field}>'
+        return f'<PlayerField size={self.size}, field={self._field}>'
 
     def print(self) -> None:
         if not self._field:

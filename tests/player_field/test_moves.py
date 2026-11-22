@@ -7,7 +7,6 @@ from knuclebones_core.player_field.player_field import PlayerField
 
 def _snapshot(field):
     return (
-        field.owner,
         field._config,
         field.size,
         tuple((column.size, column.cells) for column in field.field),
@@ -19,7 +18,7 @@ def _snapshot(field):
 @pytest.fixture
 def field():
     config = Config(field_columns=3, field_rows=3)
-    return PlayerField(1, config=config, columns=(
+    return PlayerField(config=config, columns=(
         Column(cells=(2, 2), size=3),
         Column(cells=(3,), size=3),
         Column(cells=(2, 2), size=3),
@@ -113,7 +112,7 @@ def test_remove_same_removes_all_matching_dice_at_boundary_columns(field, column
 
 def test_full_column_cannot_accept_a_move():
     config = Config(field_columns=2, field_rows=1)
-    field = PlayerField(1, config=config, columns=(
+    field = PlayerField(config=config, columns=(
         Column(cells=(2,), size=1), Column(size=1),
     ))
     before = _snapshot(field)
@@ -132,7 +131,7 @@ def test_full_column_cannot_accept_a_move():
 )
 def test_moves_and_removal_preserve_custom_dice_config(dice_sides, dice_result):
     config = Config(field_columns=2, field_rows=3, dice_sides=dice_sides)
-    field = PlayerField(1, config=config)
+    field = PlayerField(config=config)
 
     updated = field.make_move(dice_result, 1)
     removed = updated.remove_same(dice_result, 1)
@@ -152,7 +151,7 @@ def test_moves_and_removal_preserve_custom_dice_config(dice_sides, dice_result):
 @pytest.mark.parametrize("dice_sides", [2, 6, 20])
 def test_dice_upper_bound_comes_from_config(method_name, dice_sides):
     config = Config(field_columns=2, field_rows=3, dice_sides=dice_sides)
-    field = PlayerField(1, config=config)
+    field = PlayerField(config=config)
     before = _snapshot(field)
 
     with pytest.raises(ValueError, match="dice result"):

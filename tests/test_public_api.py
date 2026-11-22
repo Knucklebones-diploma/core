@@ -13,7 +13,7 @@ def test_public_exports_are_the_original_classes():
     assert GameWinners.Draw.value == "Draw"
 
 
-@pytest.mark.parametrize("factory", [Game, lambda config: PlayerField(1, config=config)])
+@pytest.mark.parametrize("factory", [Game, lambda config: PlayerField(config=config)])
 def test_config_is_public_and_read_only(factory):
     config = Config(field_columns=2, field_rows=3, dice_sides=4)
     instance = factory(config)

@@ -29,7 +29,7 @@ class Game:
         return self._config
 
     def _initialize(self) -> None:
-        self.fields: list[PlayerField] = [PlayerField(1, config=self._config), PlayerField(2, config=self._config)]
+        self.fields: list[PlayerField] = [PlayerField(config=self._config), PlayerField(config=self._config)]
         self._current_player: int = 1
         self._game_over = False
 

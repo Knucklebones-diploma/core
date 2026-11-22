@@ -14,36 +14,35 @@ class TestPlayerFieldFromUserInput:
         field_str = dedent("""\
             **
             **""")
-        pf = PlayerField.from_user_input(1, field_str)
+        pf = PlayerField.from_user_input(field_str)
         config = Config(field_columns=2, field_rows=2)
-        expected = PlayerField(1, config=config, columns=(
+        expected = PlayerField(config=config, columns=(
             Column(size=2),
             Column(size=2),
         ))
         assert pf == expected
         assert pf._config == config
-        assert pf.owner == 1
         assert pf.size == 2
 
     @pytest.mark.parametrize("field_str", ["", " ", "\t", "\n \t\n", "\r\n  \r\n"])
     def test_rejects_empty_input(self, field_str):
         with pytest.raises(ValueError, match="field must not be empty"):
-            PlayerField.from_user_input(1, field_str)
+            PlayerField.from_user_input(field_str)
 
     @pytest.mark.parametrize("field_str", [None, 1, 1.5, True, [], b"1*\n*2"])
     def test_rejects_non_string_input(self, field_str):
         with pytest.raises(TypeError, match="field must be a string"):
-            PlayerField.from_user_input(1, field_str)
+            PlayerField.from_user_input(field_str)
 
     @pytest.mark.parametrize("field_str", ["12\n3", "1\n23", "12\n345", "123\n45", "**\n***"])
     def test_rejects_ragged_rows(self, field_str):
         with pytest.raises(ValueError, match="all field rows must have the same length"):
-            PlayerField.from_user_input(1, field_str)
+            PlayerField.from_user_input(field_str)
 
     @pytest.mark.parametrize("field_str", ["12\n\n34", "12\n  \n34", "12\n\t\n34"])
     def test_rejects_empty_rows_inside_field(self, field_str):
         with pytest.raises(ValueError, match="field must not contain empty rows"):
-            PlayerField.from_user_input(1, field_str)
+            PlayerField.from_user_input(field_str)
 
     @pytest.mark.parametrize(
         "field_str",
@@ -51,12 +50,12 @@ class TestPlayerFieldFromUserInput:
     )
     def test_rejects_invalid_characters(self, field_str):
         with pytest.raises(ValueError, match="invalid field character"):
-            PlayerField.from_user_input(1, field_str)
+            PlayerField.from_user_input(field_str)
 
     @pytest.mark.parametrize("field_str", ["0", "7", "8", "9"])
     def test_rejects_dice_outside_default_range(self, field_str):
         with pytest.raises(ValueError, match="dice result must be between 1 and 6"):
-            PlayerField.from_user_input(1, field_str)
+            PlayerField.from_user_input(field_str)
 
     @pytest.mark.parametrize(
         "field_str",
@@ -68,7 +67,7 @@ class TestPlayerFieldFromUserInput:
         ],
     )
     def test_normalizes_outer_blank_lines_indentation_and_line_endings(self, field_str):
-        pf = PlayerField.from_user_input(1, field_str)
+        pf = PlayerField.from_user_input(field_str)
 
         assert pf._config == Config(field_columns=2, field_rows=2)
         assert tuple(column.cells for column in pf.field) == ((1,), (2,))
@@ -86,7 +85,7 @@ class TestPlayerFieldFromUserInput:
     def test_infers_dimensions_and_preserves_column_contents(
         self, field_str, columns, rows, expected_matrix,
     ):
-        pf = PlayerField.from_user_input(1, field_str)
+        pf = PlayerField.from_user_input(field_str)
 
         assert pf._config == Config(field_columns=columns, field_rows=rows)
         assert pf.size == columns
@@ -106,14 +105,14 @@ class TestPlayerFieldFromUserInput:
     def test_accepts_explicit_config(self, dice_sides, field_str, expected_cells):
         config = Config(field_columns=2, field_rows=2, dice_sides=dice_sides)
 
-        pf = PlayerField.from_user_input(1, field_str, config=config)
+        pf = PlayerField.from_user_input(field_str, config=config)
 
         assert pf._config is config
         assert tuple(column.cells for column in pf.field) == expected_cells
         assert all(column.size == config.field_rows for column in pf.field)
 
     def test_explicit_none_config_infers_dimensions(self):
-        pf = PlayerField.from_user_input(1, "1*\n*2", config=None)
+        pf = PlayerField.from_user_input("1*\n*2", config=None)
 
         assert pf._config == Config(field_columns=2, field_rows=2)
 
@@ -125,12 +124,12 @@ class TestPlayerFieldFromUserInput:
         config = Config(field_columns=columns, field_rows=rows)
 
         with pytest.raises(ValueError, match=field_name):
-            PlayerField.from_user_input(1, "12\n34", config=config)
+            PlayerField.from_user_input("12\n34", config=config)
 
     @pytest.mark.parametrize("config", [False, 1, "config", {}])
     def test_rejects_invalid_config_type(self, config):
         with pytest.raises(TypeError, match="config must be a Config instance or None"):
-            PlayerField.from_user_input(1, "1*\n*2", config=config)
+            PlayerField.from_user_input("1*\n*2", config=config)
 
     @pytest.mark.parametrize(
         "dice_sides, field_str",
@@ -140,11 +139,11 @@ class TestPlayerFieldFromUserInput:
         config = Config(field_columns=2, field_rows=2, dice_sides=dice_sides)
 
         with pytest.raises(ValueError, match="dice result must be between"):
-            PlayerField.from_user_input(1, field_str, config=config)
+            PlayerField.from_user_input(field_str, config=config)
 
     def test_parsed_field_preserves_custom_config_after_moves_and_removal(self):
         config = Config(field_columns=2, field_rows=2, dice_sides=20)
-        pf = PlayerField.from_user_input(1, "79\n*1", config=config)
+        pf = PlayerField.from_user_input("79\n*1", config=config)
 
         updated = pf.make_move(20, 0)
         removed = updated.remove_same(20, 0)
@@ -162,15 +161,15 @@ class TestPlayerFieldFromUserInput:
         monkeypatch.setattr(PlayerField, "__init__", reject_creation)
 
         with pytest.raises(ValueError, match="invalid field character"):
-            PlayerField.from_user_input(1, "1*\n*x")
+            PlayerField.from_user_input("1*\n*x")
 
     def test_some_numbers_and_stars(self):
         field_str = dedent("""\
             1*
             23""")
-        pf = PlayerField.from_user_input(1, field_str)
+        pf = PlayerField.from_user_input(field_str)
         config = Config(field_columns=2, field_rows=2)
-        expected = PlayerField(1, config=config, columns=(
+        expected = PlayerField(config=config, columns=(
             Column(cells=(1, 2), size=2),  # столбец 0: строки '1', '2'
             Column(cells=(3,), size=2),  # столбец 1: строки '*', '3' -> только 3
         ))
@@ -179,9 +178,9 @@ class TestPlayerFieldFromUserInput:
 
     def test_single_cell(self):
         field_str = "5"
-        pf = PlayerField.from_user_input(2, field_str)
+        pf = PlayerField.from_user_input(field_str)
         config = Config(field_columns=1, field_rows=1)
-        expected = PlayerField(2, config=config, columns=(
+        expected = PlayerField(config=config, columns=(
             Column(cells=(5,), size=1),
         ))
         assert pf == expected
@@ -190,9 +189,9 @@ class TestPlayerFieldFromUserInput:
 
     def test_single_row(self):
         field_str = "1*2"
-        pf = PlayerField.from_user_input(3, field_str)
+        pf = PlayerField.from_user_input(field_str)
         config = Config(field_columns=3, field_rows=1)
-        expected = PlayerField(3, config=config, columns=(
+        expected = PlayerField(config=config, columns=(
             Column(cells=(1,), size=1),
             Column(size=1),  # полностью звёздочка
             Column(cells=(2,), size=1),
@@ -205,9 +204,9 @@ class TestPlayerFieldFromUserInput:
         raw = """\
             1*
             *2"""
-        pf = PlayerField.from_user_input(4, raw)
+        pf = PlayerField.from_user_input(raw)
         config = Config(field_columns=2, field_rows=2)
-        expected = PlayerField(4, config=config, columns=(
+        expected = PlayerField(config=config, columns=(
             Column(cells=(1,), size=2),  # столбец 0: "1", "*" -> только 1
             Column(cells=(2,), size=2),  # столбец 1: "*", "2" -> только 2
         ))
@@ -216,9 +215,9 @@ class TestPlayerFieldFromUserInput:
 
     def test_dedent_with_tabs_and_spaces(self):
         raw = "\t1*\n\t*2"
-        pf = PlayerField.from_user_input(5, raw)
+        pf = PlayerField.from_user_input(raw)
         config = Config(field_columns=2, field_rows=2)
-        expected = PlayerField(5, config=config, columns=(
+        expected = PlayerField(config=config, columns=(
             Column(cells=(1,), size=2),
             Column(cells=(2,), size=2),
         ))
@@ -230,9 +229,9 @@ class TestPlayerFieldFromUserInput:
             1**
             *2*
             **3""")
-        pf = PlayerField.from_user_input(6, field_str)
+        pf = PlayerField.from_user_input(field_str)
         config = Config(field_columns=3, field_rows=3)
-        expected = PlayerField(6, config=config, columns=(
+        expected = PlayerField(config=config, columns=(
             Column(cells=(1,), size=3),  # столбец 0: '1','*','*'
             Column(cells=(2,), size=3),  # столбец 1: '*','2','*'
             Column(cells=(3,), size=3),  # столбец 2: '*','*','3'
@@ -241,18 +240,13 @@ class TestPlayerFieldFromUserInput:
         assert pf._config == config
         assert pf.size == 3
 
-    def test_player_number_passed_correctly(self):
-        pf = PlayerField.from_user_input(42, "**\n**")
-        assert pf.owner == 42
-        assert pf._config == Config(field_columns=2, field_rows=2)
-
     def test_entire_column_ignored_if_all_stars(self):
         field_str = dedent("""\
             *1
             *2""")
-        pf = PlayerField.from_user_input(7, field_str)
+        pf = PlayerField.from_user_input(field_str)
         config = Config(field_columns=2, field_rows=2)
-        expected = PlayerField(7, config=config, columns=(
+        expected = PlayerField(config=config, columns=(
             Column(size=2),  # столбец 0: две '*'
             Column(cells=(1, 2), size=2),  # столбец 1: '1','2'
         ))
@@ -263,9 +257,9 @@ class TestPlayerFieldFromUserInput:
         field_str = dedent("""\
             12
             34""")
-        pf = PlayerField.from_user_input(8, field_str)
+        pf = PlayerField.from_user_input(field_str)
         config = Config(field_columns=2, field_rows=2)
-        expected = PlayerField(8, config=config, columns=(
+        expected = PlayerField(config=config, columns=(
             Column(cells=(1, 3), size=2),  # столбец 0: сверху вниз 1, 3
             Column(cells=(2, 4), size=2),  # столбец 1: 2, 4
         ))
