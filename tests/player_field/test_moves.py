@@ -127,7 +127,7 @@ def test_full_column_cannot_accept_a_move():
 
 @pytest.mark.parametrize(
     "dice_sides, dice_result",
-    [(1, 1), (2, 1), (2, 2), (6, 6), (20, 1), (20, 10), (20, 20)],
+    [(1, 1), (2, 1), (2, 2), (6, 6), (4, 1), (4, 2), (4, 4)],
 )
 def test_moves_and_removal_preserve_custom_dice_config(dice_sides, dice_result):
     config = Config(field_columns=2, field_rows=3, dice_sides=dice_sides)
@@ -148,7 +148,7 @@ def test_moves_and_removal_preserve_custom_dice_config(dice_sides, dice_result):
 
 
 @pytest.mark.parametrize("method_name", ["make_move", "remove_same"])
-@pytest.mark.parametrize("dice_sides", [2, 6, 20])
+@pytest.mark.parametrize("dice_sides", [2, 4, 6])
 def test_dice_upper_bound_comes_from_config(method_name, dice_sides):
     config = Config(field_columns=2, field_rows=3, dice_sides=dice_sides)
     field = PlayerField(config=config)

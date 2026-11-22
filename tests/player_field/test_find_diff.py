@@ -77,9 +77,9 @@ def test_detects_removal_of_only_one_duplicate():
     _assert_diff(before, after, "4")
 
 
-@pytest.mark.parametrize("dice_result", [10, 20])
-def test_returns_full_multi_digit_value(dice_result):
-    before = _make_field(((3, 6),), dice_sides=20)
+@pytest.mark.parametrize("dice_result", [1, 2])
+def test_returns_changed_value_for_custom_dice(dice_result):
+    before = _make_field(((1,),), dice_sides=2)
     after = before.make_move(dice_result, 0)
 
     _assert_diff(before, after, str(dice_result))
@@ -126,10 +126,10 @@ def test_rejects_changes_to_multiple_values(before_columns, after_columns):
     assert (_snapshot(before), _snapshot(after)) == snapshots
 
 
-def test_identical_string_representations_do_not_hide_different_dice():
-    before = _make_field(((1, 234),), rows=2, dice_sides=234)
-    after = _make_field(((12, 34),), rows=2, dice_sides=234)
-    assert str(before) == str(after)
+def test_equal_scores_do_not_hide_changes_to_multiple_dice_values():
+    before = _make_field(((1, 4),), rows=2)
+    after = _make_field(((2, 3),), rows=2)
+    assert before.score() == after.score()
 
     with pytest.raises(ValueError, match="fields differ in multiple dice values"):
         before.find_diff(after)

@@ -129,7 +129,7 @@ def test_game_ends_when_a_field_is_full(moves, expected_score, expected_winner):
     assert _snapshot(game) == before
 
 
-@pytest.mark.parametrize("dice_sides", [2, 6, 20])
+@pytest.mark.parametrize("dice_sides", [2, 4, 6])
 def test_restart_preserves_custom_config_and_resets_state(dice_sides):
     config = Config(field_columns=2, field_rows=1, dice_sides=dice_sides)
     game = Game(config)
@@ -238,7 +238,7 @@ def test_failed_opponent_update_does_not_commit_own_move(game_before_move, monke
 
 
 @pytest.mark.parametrize("column", [0, 2])
-@pytest.mark.parametrize("dice_sides", [1, 2, 6, 20])
+@pytest.mark.parametrize("dice_sides", [1, 2, 4, 6])
 def test_custom_dice_moves_and_destruction_at_boundary_columns(column, dice_sides):
     config = Config(field_columns=3, field_rows=2, dice_sides=dice_sides)
     game = Game(config)

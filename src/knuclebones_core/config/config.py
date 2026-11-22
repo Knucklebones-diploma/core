@@ -14,3 +14,6 @@ class Config:
                 raise TypeError(f'{field_name} must be an integer')
             if value <= 0:
                 raise ValueError(f'{field_name} must be greater than zero')
+
+        if self.dice_sides > 6:
+            raise ValueError('dice_sides must be less than or equal to 6')

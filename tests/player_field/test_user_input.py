@@ -98,8 +98,8 @@ class TestPlayerFieldFromUserInput:
             (1, "1*\n*1", ((1,), (1,))),
             (2, "12\n**", ((1,), (2,))),
             (6, "16\n**", ((1,), (6,))),
-            (9, "79\n*1", ((7,), (9, 1))),
-            (20, "79\n*1", ((7,), (9, 1))),
+            (4, "34\n*1", ((3,), (4, 1))),
+            (5, "45\n*1", ((4,), (5, 1))),
         ],
     )
     def test_accepts_explicit_config(self, dice_sides, field_str, expected_cells):
@@ -133,7 +133,7 @@ class TestPlayerFieldFromUserInput:
 
     @pytest.mark.parametrize(
         "dice_sides, field_str",
-        [(1, "2*\n**"), (2, "3*\n**"), (6, "7*\n**"), (8, "9*\n**"), (20, "0*\n**")],
+        [(1, "2*\n**"), (2, "3*\n**"), (6, "7*\n**"), (4, "5*\n**"), (6, "0*\n**")],
     )
     def test_rejects_dice_outside_config_range(self, dice_sides, field_str):
         config = Config(field_columns=2, field_rows=2, dice_sides=dice_sides)
@@ -142,15 +142,15 @@ class TestPlayerFieldFromUserInput:
             PlayerField.from_user_input(field_str, config=config)
 
     def test_parsed_field_preserves_custom_config_after_moves_and_removal(self):
-        config = Config(field_columns=2, field_rows=2, dice_sides=20)
-        pf = PlayerField.from_user_input("79\n*1", config=config)
+        config = Config(field_columns=2, field_rows=2, dice_sides=4)
+        pf = PlayerField.from_user_input("23\n*1", config=config)
 
-        updated = pf.make_move(20, 0)
-        removed = updated.remove_same(20, 0)
+        updated = pf.make_move(4, 0)
+        removed = updated.remove_same(4, 0)
 
-        assert pf.field[0].cells == (7,)
-        assert updated.field[0].cells == (7, 20)
-        assert removed.field[0].cells == (7,)
+        assert pf.field[0].cells == (2,)
+        assert updated.field[0].cells == (2, 4)
+        assert removed.field[0].cells == (2,)
         assert all(state._config is config for state in (pf, updated, removed))
 
     def test_validates_entire_input_before_creating_columns_or_field(self, monkeypatch):

@@ -82,6 +82,34 @@ class PlayerField:
         columns = tuple(Column(cells=tuple(cells), size=rows_count) for cells in parsed_columns)
         return cls(columns=columns, config=config)
 
+    @classmethod
+    def from_str(cls, field: str, config: Config) -> Self:
+        """Разбирает колонки, разделённые точками, без пробелов и переносов строк."""
+        if not isinstance(field, str):
+            raise TypeError('field must be a string')
+        if not isinstance(config, Config):
+            raise TypeError('config must be a Config instance')
+        if not field:
+            raise ValueError('field must not be empty')
+
+        column_strings = field.split('.')
+        if len(column_strings) != config.field_columns:
+            raise ValueError('field width must match config.field_columns')
+        if any(len(column) != config.field_rows for column in column_strings):
+            raise ValueError('field height must match config.field_rows')
+
+        for column in column_strings:
+            for character in column:
+                if character == '*':
+                    continue
+                if character not in '0123456789':
+                    raise ValueError(f'invalid field character {character!r}')
+                if not 1 <= int(character) <= config.dice_sides:
+                    raise ValueError(f'dice result must be between 1 and {config.dice_sides}')
+
+        columns = tuple(Column.from_str(column) for column in column_strings)
+        return cls(columns=columns, config=config)
+
     def _validate_column_index(self, column: int) -> None:
         if isinstance(column, bool) or not isinstance(column, int):
             raise TypeError('column index must be an integer')

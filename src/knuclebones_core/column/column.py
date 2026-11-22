@@ -2,7 +2,6 @@ from textwrap import dedent
 from typing import Union
 
 
-
 class ColumnErrorCodes:
     SIZE_MUST_BE_INTEGER = 'size must be an integer'
     SIZE_MUST_BE_POSITIVE = 'size must be greater than zero'
@@ -73,6 +72,20 @@ class Column:
 
     def __str__(self):
         return ''.join(map(str, sorted(self._cells))) + '*' * (self.size - len(self._cells))
+
+    @classmethod
+    def from_str(cls, column: str) -> 'Column':
+        """Разбирает компактную строку ASCII-цифр и пустых клеток '*'."""
+        if not isinstance(column, str):
+            raise TypeError('column must be a string')
+        if not column:
+            raise ValueError('column must not be empty')
+        for character in column:
+            if character not in '0123456789*':
+                raise ValueError(f'invalid column character {character!r}')
+
+        cells = tuple(int(character) for character in column if character != '*')
+        return cls(cells=cells, size=len(column))
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, Column):
