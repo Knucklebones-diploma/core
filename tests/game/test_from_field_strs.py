@@ -23,9 +23,9 @@ class TestFromStr:
         assert all(field.config is config for field in game.fields)
 
 
-def _position(game):
+def _position(game, *, sorted_string=False):
     return (
-        tuple(str(field) for field in game.fields),
+        tuple(field.to_sorted_str() if sorted_string else str(field) for field in game.fields),
         game.current_player,
         game.score(),
         tuple(game.available_moves()),
@@ -140,21 +140,25 @@ def test_restart_after_restoring_terminal_position_starts_an_empty_game():
 
 @pytest.mark.parametrize("dice_sides", [1, 2, 6])
 @pytest.mark.parametrize("seed", range(10))
-def test_restored_games_follow_identical_moves_through_to_terminal_positions(dice_sides, seed):
+@pytest.mark.parametrize("sorted_string", [False, True], ids=["original-order", "sorted-order"])
+def test_restored_games_follow_identical_moves_through_to_terminal_positions(dice_sides, seed: int, sorted_string):
     config = Config(field_columns=2, field_rows=2, dice_sides=dice_sides)
     original = Game(config)
     rng = Random(seed)
 
     for _ in range(80):
         restored = Game.from_field_strs(
-            *(str(field) for field in original.fields), start_player=original.current_player, config=config,
+            *(field.to_sorted_str() if sorted_string else str(field) for field in original.fields),
+            start_player=original.current_player, config=config,
         )
-        assert _position(restored) == _position(original)
+        assert _position(restored, sorted_string=sorted_string) == _position(original, sorted_string=sorted_string)
         assert all(field.config is config for field in restored.fields)
+        if not sorted_string:
+            assert [field.to_matrix() for field in restored.fields] == [field.to_matrix() for field in original.fields]
         if original._game_over:
             break
         dice_roll = rng.randint(1, dice_sides)
         column = rng.choice(original.available_moves())
         original.make_move(dice_roll, column)
         restored.make_move(dice_roll, column)
-        assert _position(restored) == _position(original)
+        assert _position(restored, sorted_string=sorted_string) == _position(original, sorted_string=sorted_string)

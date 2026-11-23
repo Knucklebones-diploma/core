@@ -71,6 +71,10 @@ class Column:
         return sum
 
     def __str__(self):
+        return ''.join(map(str, self._cells)) + '*' * (self.size - len(self._cells))
+
+    def to_sorted_str(self) -> str:
+        """Возвращает каноническую строку, не изменяя порядок хранимых костей"""
         return ''.join(map(str, sorted(self._cells))) + '*' * (self.size - len(self._cells))
 
     @classmethod

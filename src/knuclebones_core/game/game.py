@@ -115,10 +115,13 @@ class Game:
     def score(self) -> tuple[int, int]:
         return tuple(map(lambda x: x.score(), self.fields))
 
-    def available_moves(self) -> list[int]:
+    def available_player_moves(self, player: int) -> list[int]:
         if self._game_over:
             return []
-        return self.fields[self._current_player - 1].available_moves()
+        return self.fields[player - 1].available_moves()
+
+    def available_moves(self) -> list[int]:
+       return self.available_player_moves(self._current_player)
 
     def restart(self):
         self._initialize()

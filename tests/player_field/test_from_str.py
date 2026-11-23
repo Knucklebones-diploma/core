@@ -40,6 +40,10 @@ def test_parsed_field_matches_independently_constructed_field(text, cells, rows,
     assert field.size == len(cells)
     assert tuple(column.cells for column in field.field) == cells
     assert all(column.size == rows for column in field.field)
+    assert str(field) == '.'.join(''.join(map(str, column)) + '*' * (rows - len(column)) for column in cells)
+    assert field.to_sorted_str() == '.'.join(
+        ''.join(map(str, sorted(column))) + '*' * (rows - len(column)) for column in cells
+    )
     assert field.score() == sum(
         value * count ** 2 for column in cells for value, count in Counter(column).items()
     )
@@ -112,19 +116,47 @@ def test_moves_after_parsing_preserve_config_and_original_field():
     "columns",
     list(product([(), (1,), (2,), (1, 1), (1, 2), (2, 1), (2, 2)], repeat=2)),
 )
-def test_small_field_round_trips_preserve_column_order_counts_and_capacity(columns):
+@pytest.mark.parametrize("sorted_string", [False, True], ids=["original-order", "sorted-order"])
+def test_small_field_round_trips_preserve_column_order_counts_and_capacity(columns, sorted_string):
     config = Config(field_columns=2, field_rows=2, dice_sides=2)
     original = PlayerField(config=config, columns=tuple(Column(cells=cells, size=2) for cells in columns))
+    text = original.to_sorted_str() if sorted_string else str(original)
 
-    restored = PlayerField.from_str(str(original), config)
+    restored = PlayerField.from_str(text, config)
 
-    assert tuple(column.cells for column in restored.field) == tuple(tuple(sorted(cells)) for cells in columns)
+    expected_columns = tuple(tuple(sorted(cells)) for cells in columns) if sorted_string else columns
+    assert tuple(column.cells for column in restored.field) == expected_columns
     assert restored.config is config
     assert restored.score() == original.score()
     assert restored.available_moves() == original.available_moves()
     assert restored.can_make_moves() == original.can_make_moves()
     assert [restored.count(value) for value in (1, 2)] == [original.count(value) for value in (1, 2)]
-    assert str(restored) == str(original)
+    assert str(restored) == text
+    assert restored.to_sorted_str() == original.to_sorted_str()
+    assert tuple(column.cells for column in original.field) == columns
+    if not sorted_string:
+        assert restored.to_matrix() == original.to_matrix()
+
+
+def test_sorted_string_preserves_column_order_and_does_not_mutate_cells_or_matrix():
+    config = Config(field_columns=2, field_rows=4)
+    columns = (Column(cells=(6, 4, 6), size=4), Column(cells=(2, 1), size=4))
+    field = PlayerField(config=config, columns=columns)
+    original_matrix = [[6, 2], [4, 1], [6, 0], [0, 0]]
+
+    assert str(field) == "646*.21**"
+    assert field.to_sorted_str() == "466*.12**"
+    assert field.to_sorted_str() == "466*.12**"
+    assert field.field is columns
+    assert tuple(column.cells for column in field.field) == ((6, 4, 6), (2, 1))
+    assert field.to_matrix() == original_matrix
+    assert str(field) == "646*.21**"
+
+    restored = PlayerField.from_str(str(field), config)
+    sorted_restored = PlayerField.from_str(field.to_sorted_str(), config)
+    assert restored.to_matrix() == original_matrix
+    assert sorted_restored == field
+    assert sorted_restored.to_matrix() == [[4, 1], [6, 2], [6, 0], [0, 0]]
 
 
 def test_from_str_preserves_field_subclass():

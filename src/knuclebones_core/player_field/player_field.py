@@ -166,6 +166,9 @@ class PlayerField:
     def __str__(self):
         return '.'.join(map(str, self._field))
 
+    def to_sorted_str(self) -> str:
+        return '.'.join(column.to_sorted_str() for column in self._field)
+
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, PlayerField):
             return False

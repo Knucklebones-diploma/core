@@ -12,12 +12,19 @@
 from knuclebones_core import Config, Game, PlayerField
 
 config = Config(field_columns=2, field_rows=3, dice_sides=6)
-field = PlayerField.from_str("16*.2**", config)
+field = PlayerField.from_str("61*.2**", config)
+assert str(field) == "61*.2**"
+assert field.to_sorted_str() == "16*.2**"
 game = Game.from_field_strs(str(field), "***.***", start_player=2, config=config)
 ```
 
-`str()` сортирует кости внутри каждой колонки, но сохраняет порядок колонок и
-вместимость. При восстановлении нужно передать ту же конфигурацию. `start_player`
+`str()` сохраняет порядок костей, порядок колонок и вместимость; восстановление
+через `from_str(str(field), config)` также сохраняет `cells` и `to_matrix()`.
+`Column.to_sorted_str()` и `PlayerField.to_sorted_str()` сортируют кости
+внутри каждой колонки, но не переставляют колонки и не изменяют исходные объекты.
+Это представление предназначено для ключей эквивалентных игровых позиций.
+Оба строковых представления можно разобрать через `from_str`.
+При восстановлении нужно передать ту же конфигурацию. `start_player`
 принимает 1 или 2; если он не указан или равен `None`, первым ходит игрок 1.
 
 Если хотя бы одно восстановленное поле заполнено, партия уже завершена:

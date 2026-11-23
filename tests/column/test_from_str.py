@@ -1,5 +1,5 @@
 from collections import Counter
-from itertools import product
+from itertools import permutations, product
 
 import pytest
 
@@ -40,7 +40,9 @@ def test_parsed_attributes_match_independent_expectations(text, cells, size, sco
     assert column.size == size
     assert column.score() == score
     assert column.can_add() == (len(cells) < size)
-    assert str(column) == ''.join(map(str, sorted(cells))) + '*' * (size - len(cells))
+    assert str(column) == ''.join(map(str, cells)) + '*' * (size - len(cells))
+    assert column.to_sorted_str() == ''.join(map(str, sorted(cells))) + '*' * (size - len(cells))
+    assert column.cells == cells
 
 
 @pytest.mark.parametrize("value", [None, True, False, 1, 1.5, b"123", ["1", "*"], ("1", "*"), {}])
@@ -64,16 +66,34 @@ def test_rejects_empty_columns_and_invalid_characters(text):
         for cells in product((1, 2, 6), repeat=length)
     ],
 )
-def test_small_column_round_trips_preserve_all_game_properties(size, cells):
+@pytest.mark.parametrize("sorted_string", [False, True], ids=["original-order", "sorted-order"])
+def test_small_column_round_trips_preserve_all_game_properties(size, cells, sorted_string):
     original = Column(cells=cells, size=size)
+    text = original.to_sorted_str() if sorted_string else str(original)
 
-    restored = Column.from_str(str(original))
+    restored = Column.from_str(text)
 
-    assert restored.cells == tuple(sorted(cells))
+    assert restored.cells == (tuple(sorted(cells)) if sorted_string else cells)
     assert restored.size == size
     assert restored.score() == sum(value * count ** 2 for value, count in Counter(cells).items())
     assert restored.can_add() == (len(cells) < size)
-    assert str(restored) == str(original)
+    assert str(restored) == text
+    assert restored.to_sorted_str() == original.to_sorted_str()
+    assert original.cells == cells
+
+
+@pytest.mark.parametrize("cells", list(permutations((1, 2, 6))))
+def test_equal_columns_have_the_same_sorted_string_without_losing_original_order(cells):
+    column = Column(cells=cells, size=4)
+    expected = Column(cells=(1, 2, 6), size=4)
+    original_string = ''.join(map(str, cells)) + '*'
+
+    assert column == expected
+    assert str(column) == original_string
+    assert column.to_sorted_str() == expected.to_sorted_str() == "126*"
+    assert column.to_sorted_str() == "126*"
+    assert column.cells == cells
+    assert str(column) == original_string
 
 
 def test_parsed_column_can_be_filled_and_cleared_without_changing_original():
