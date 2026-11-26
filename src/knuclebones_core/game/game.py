@@ -1,4 +1,5 @@
 from enum import Enum
+from random import choice, randint
 from typing import Self
 
 from ..config.config import Config
@@ -131,3 +132,6 @@ class Game:
         print('-----')
         self.fields[1].print()
         print()
+
+    def roll_dice(self) -> int:
+        return randint(1, self.config.dice_sides)
